@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DewPoint Lab</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%230369a1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 2 C10 12 6 17 6 22 a10 10 0 0 0 20 0 C26 17 22 12 16 2 Z' fill='url(%23g)'/%3E%3Ccircle cx='13' cy='21' r='2.4' fill='white' fill-opacity='0.75'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f7fa;
+    --card-bg: #ffffff;
+    --text: #1a2733;
+    --text-muted: #5b6b78;
+    --border: #d7e0e7;
+    --accent: #0ea5e9;
+    --accent-contrast: #ffffff;
+    --locked: #f59e0b;
+    --input-active: #eef8ff;
+    --error: #dc2626;
+    --error-bg: #fdecec;
+    --shadow: 0 1px 3px rgba(20,40,60,0.08), 0 1px 2px rgba(20,40,60,0.06);
+    --radius: 12px;
+    --cat-verytry: #7dd3fc;
+    --cat-dry: #38bdf8;
+    --cat-pleasant: #34d399;
+    --cat-humid: #fbbf24;
+    --cat-muggy: #fb923c;
+    --cat-verymuggy: #f87171;
+    --cat-complain: #dc2626;
+  }
+  [data-theme="dark"] {
+    --bg: #10161c;
+    --card-bg: #1a2229;
+    --text: #e7edf2;
+    --text-muted: #93a3b0;
+    --border: #2b3944;
+    --accent: #38bdf8;
+    --accent-contrast: #0b1620;
+    --input-active: #16232c;
+    --error: #f87171;
+    --error-bg: #3a1414;
+    --shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 12px 14px 60px; }
+  header.app-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px 2px 16px;
+  }
+  h1 { font-size: 1.25rem; margin: 0; }
+  .subtitle { color: var(--text-muted); font-size: 0.85rem; margin-top: 2px; }
+  .controls-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  select, button, input[type="text"], input[type="number"] {
+    font: inherit; color: var(--text); background: var(--card-bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+  }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .icon-btn { padding: 6px 10px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px; margin-top: 6px;
+  }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 14px; box-shadow: var(--shadow); position: relative;
+  }
+  .card.is-locked { border-color: var(--locked); }
+  .card.is-last-input { box-shadow: 0 0 0 2px var(--accent) inset, var(--shadow); }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+  }
+  .card-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
+  .lock-btn {
+    border: none; background: transparent; font-size: 1.05rem; padding: 2px 4px; line-height: 1;
+    color: var(--text-muted); border-radius: 6px;
+  }
+  .lock-btn[aria-pressed="true"] { color: var(--locked); }
+  .value-row { display: flex; gap: 6px; align-items: center; }
+  .value-row input[type="text"] { width: 100%; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .value-row select { flex-shrink: 0; font-size: 0.85rem; }
+  .card.has-error input { border-color: var(--error); background: var(--error-bg); }
+  .card-error { color: var(--error); font-size: 0.75rem; margin-top: 4px; min-height: 1em; }
+  .card-hint { color: var(--text-muted); font-size: 0.72rem; margin-top: 4px; min-height: 1em; }
+  .last-input-badge {
+    font-size: 0.68rem; color: var(--accent); font-weight: 600;
+  }
+  details.explain { margin-top: 3px; }
+  details.explain summary { cursor: pointer; font-size: 0.72rem; color: var(--accent); list-style: none; }
+  details.explain summary::-webkit-details-marker { display: none; }
+  details.explain summary::before { content: "▸ "; }
+  details.explain[open] summary::before { content: "▾ "; }
+  details.explain .explain-body { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+  section.panel {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-top: 14px; box-shadow: var(--shadow);
+  }
+  section.panel h2 { font-size: 0.95rem; margin: 0 0 8px; }
+  .assessment {
+    display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px;
+    font-size: 0.95rem; font-weight: 600;
+  }
+  .assessment .dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .assessment .desc { font-weight: 400; font-size: 0.82rem; color: var(--text-muted); display: block; margin-top: 2px; }
+  .surface-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 0.78rem; color: var(--text-muted); }
+  .surface-result { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 0.88rem; }
+  .surface-result.ok { background: rgba(52,211,153,0.12); }
+  .surface-result.risk { background: rgba(248,113,113,0.15); }
+  .explore-row { display: flex; flex-direction: column; gap: 6px; }
+  .explore-row input[type="range"] { width: 100%; }
+  .explore-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); }
+  canvas { width: 100%; height: 260px; display: block; touch-action: none; }
+  .details-toggle-row { display: flex; justify-content: flex-end; }
+  .detail-values { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.85rem; margin-top: 6px; color: var(--text-muted); }
+  .detail-values b { color: var(--text); }
+  footer { text-align: center; color: var(--text-muted); font-size: 0.72rem; margin-top: 28px; }
+  footer a { color: var(--accent); }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .reset-link { background: none; border: none; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 0.8rem; padding: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-header">
+    <div>
+      <h1 id="appTitle">DewPoint Lab</h1>
+      <div class="subtitle" id="appSubtitle">Explore the physics of moist air.</div>
+    </div>
+    <div class="controls-row">
+      <select id="langSelect" aria-label="Sprache"></select>
+      <select id="unitPreset" aria-label="Einheitenset"></select>
+      <button type="button" id="themeToggle" class="icon-btn" aria-label="Farbschema wechseln">🌓</button>
+      <button type="button" id="shareBtn" class="icon-btn">🔗 <span id="shareLabel">Teilen</span></button>
+      <button type="button" id="resetBtn" class="icon-btn">↺ <span id="resetLabel">Zurücksetzen</span></button>
+    </div>
+  </header>
+
+  <div class="grid" id="varGrid" role="group" aria-labelledby="appTitle"></div>
+
+  <section class="panel">
+    <div class="details-toggle-row">
+      <button type="button" class="reset-link" id="detailsToggle">Details anzeigen</button>
+    </div>
+    <div class="detail-values" id="detailValues" hidden></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="assessTitle">Empfinden beim aktuellen Taupunkt</h2>
+    <div class="assessment" id="assessmentBox">
+      <span class="dot" id="assessDot"></span>
+      <span>
+        <span id="assessLabel">–</span>
+        <span class="desc" id="assessDesc"></span>
+      </span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="surfaceTitle">Kondensationsrisiko an einer Oberfläche</h2>
+    <div class="surface-row">
+      <div class="field">
+        <label for="surfaceTempInput" id="surfaceLabel">Oberflächentemperatur</label>
+        <div class="value-row">
+          <input type="text" id="surfaceTempInput" inputmode="decimal" placeholder="—" style="width:100px">
+          <select id="surfaceUnit"></select>
+        </div>
+      </div>
+    </div>
+    <div class="surface-result" id="surfaceResult" hidden></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="exploreTitle">Explorer</h2>
+    <div class="explore-row">
+      <select id="exploreVar" aria-label="Parameter für Slider"></select>
+      <input type="range" id="exploreSlider" min="0" max="100" step="0.1">
+      <div class="explore-labels">
+        <span id="exploreMinLabel"></span>
+        <span id="exploreCurLabel"></span>
+        <span id="exploreMaxLabel"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="chartTitle">Taupunkt in Abhängigkeit der relativen Feuchte</h2>
+    <canvas id="chart1" width="900" height="260" role="img" aria-label="Diagramm"></canvas>
+  </section>
+
+  <footer>
+    <span id="footerNote">Berechnung basiert auf der Magnus-Näherung für den Sättigungsdampfdruck. Alle Angaben ohne Gewähr.</span>
+  </footer>
+</div>
+
+<div aria-live="polite" class="visually-hidden" id="liveRegion"></div>
+
+<script>
+(function () {
+"use strict";
+
+/* =========================================================================
+   1. CONSTANTS / CONFIGURATION
+   ========================================================================= */
+const KELVIN0 = 273.15;
+const RV = 461.5;          // spezifische Gaskonstante Wasserdampf, J/(kg*K)
+const A_PSYCH = 6.62e-4;   // Psychrometerkonstante (belüftet/Assmann), 1/K
+const P_ATM = 101325;      // angenommener Standard-Luftdruck, Pa (nicht benutzereinstellbar in v1)
+
+const VAR_ORDER = ["T", "RH", "Td", "e", "AH", "Tw"];
+const VAR_PRIORITY = ["T", "RH", "Td", "e", "AH", "Tw"]; // Fallback-Prioritaet, siehe Spec 4.6
+
+const DEFAULTS = { lockedVar: "T", T_K: 20 + KELVIN0, RH: 0.5 };
+
+const DECIMALS = { T: 1, RH: 1, Td: 1, e: 1, AH: 1, Tw: 1, es: 1, VPD: 1 };
+
+// Taupunkt-Bewertungsschwellen (°C) - zentral konfigurierbar, siehe Spec Abschnitt 11
+const DEWPOINT_THRESHOLDS = [
+  { max: -15, key: "veryDry",  color: "var(--cat-verytry)" },
+  { max: -5,  key: "dry",      color: "var(--cat-dry)" },
+  { max: 10,  key: "coolDry",  color: "var(--cat-dry)" },
+  { max: 14,  key: "pleasant", color: "var(--cat-pleasant)" },
+  { max: 16,  key: "humid",    color: "var(--cat-humid)" },
+  { max: 18,  key: "muggy",    color: "var(--cat-muggy)" },
+  { max: Infinity, key: "veryMuggy", color: "var(--cat-complain)" }
+];
+
+/* =========================================================================
+   2. PHYSICS ENGINE
+   Magnus-Tetens-Naeherung fuer den Saettigungsdampfdruck (WMO / Sonntag-Form):
+     Wasser (T >= 0 degC): es = 6.112 * exp(17.62*T / (243.12+T))   [hPa]
+     Eis    (T <  0 degC): es = 6.112 * exp(22.46*T / (272.62+T))   [hPa]
+   Gueltigkeitsbereich ca. -45..+60 degC (Wasser) bzw. -65..0 degC (Eis),
+   Genauigkeit typ. < 0.1% - fuer den Anwendungsbereich dieser App ausreichend.
+   Intern wird durchgehend in SI-Basiseinheiten gerechnet: T in Kelvin,
+   Druck (e, es, VPD) in Pascal, absolute Feuchte in kg/m3, RH als Anteil 0..1.
+   ========================================================================= */
+
+function esPa(T_K) {
+  const Tc = T_K - KELVIN0;
+  const hPa = Tc >= 0
+    ? 6.112 * Math.exp(17.62 * Tc / (243.12 + Tc))
+    : 6.112 * Math.exp(22.46 * Tc / (272.62 + Tc));
+  return hPa * 100;
+}
+
+// Inverse Magnus-Formel: Temperatur, bei der es(T) == gegebenem Dampfdruck ist
+// (wird sowohl fuer Taupunkt aus e, als auch generisch fuer RH/Td-Faelle benutzt)
+function invertEsToK(e_Pa) {
+  const hPa = e_Pa / 100;
+  if (hPa <= 0) return NaN;
+  let x = Math.log(hPa / 6.112);
+  let Tc = 243.12 * x / (17.62 - x);
+  if (Tc < 0) Tc = 272.62 * x / (22.46 - x);
+  return Tc + KELVIN0;
+}
+
+// generische Bisektion, liefert NaN wenn kein Vorzeichenwechsel im Intervall (= keine Loesung)
+function bisect(f, lo, hi, iterations) {
+  iterations = iterations || 80;
+  let flo = f(lo), fhi = f(hi);
+  if (!isFinite(flo) || !isFinite(fhi) || (flo < 0) === (fhi < 0)) return NaN;
+  for (let i = 0; i < iterations; i++) {
+    const mid = (lo + hi) / 2;
+    const fmid = f(mid);
+    if (!isFinite(fmid)) return NaN;
+    if ((fmid < 0) === (flo < 0)) { lo = mid; flo = fmid; } else { hi = mid; fhi = fmid; }
+    if (hi - lo < 1e-7) return (lo + hi) / 2;
+  }
+  return (lo + hi) / 2;
+}
+
+// Psychrometrische Gleichung (Sprung-Formel, belueftetes Psychrometer):
+//   es(Tw) - e = A_PSYCH * P_ATM * (T - Tw)
+// Wet-Bulb aus (T, e) wird numerisch (Bisektion) bestimmt - robust, konvergiert
+// bei Saettigung korrekt gegen T (dann ist Tw = T die Loesung).
+function solveWetBulb(T_K, e_Pa) {
+  const f = (Tw) => esPa(Tw) - e_Pa - A_PSYCH * P_ATM * (T_K - Tw);
+  return bisect(f, T_K - 90, T_K + 0.001, 80);
+}
+
+// Dampfdruck e als Funktion von T, gegeben eine der 5 uebrigen Groessen fixiert.
+// 'Td' und 'e' sind dabei unabhaengig von T (reine Feuchtegroessen).
+function eFromT(varName, value, T_K) {
+  switch (varName) {
+    case "RH": return value * esPa(T_K);
+    case "Td": return esPa(value);
+    case "e":  return value;
+    case "AH": return value * RV * T_K;
+    case "Tw": return esPa(value) - A_PSYCH * P_ATM * (T_K - value);
+    default: return NaN;
+  }
+}
+function isTIndependent(varName) { return varName === "Td" || varName === "e"; }
+
+// Kernstueck der Lock-/Last-Input-Logik: aus den zwei unabhaengigen Groessen
+// (varA/valA, varB/valB - Werte in SI) wird das kanonische Zustandspaar (T,e) bestimmt.
+function solveTAndE(varA, valA, varB, valB, prevT_K) {
+  if (varA === "T") return { T_K: valA, e_Pa: eFromT(varB, valB, valA) };
+  if (varB === "T") return { T_K: valB, e_Pa: eFromT(varA, valA, valB) };
+
+  if (isTIndependent(varA) && isTIndependent(varB)) {
+    // Degenerierter Fall (z.B. Td + e gleichzeitig unabhaengig): beide Groessen
+    // tragen dieselbe Information und legen T nicht fest. Bisherige Temperatur
+    // wird beibehalten (siehe Spec 4.6 / 22 - Single Source of Truth).
+    const T_K = isFinite(prevT_K) ? prevT_K : DEFAULTS.T_K;
+    return { T_K, e_Pa: eFromT(varA, valA, T_K) };
+  }
+
+  const f = (T) => eFromT(varA, valA, T) - eFromT(varB, valB, T);
+  const T_K = bisect(f, 193.15, 393.15, 100); // -80..+120 degC Suchbereich
+  if (!isFinite(T_K)) return { T_K: NaN, e_Pa: NaN };
+  return { T_K, e_Pa: eFromT(varA, valA, T_K) };
+}
+
+function deriveAll(T_K, e_Pa) {
+  const es_Pa = esPa(T_K);
+  const RH = e_Pa / es_Pa;
+  const Td_K = invertEsToK(e_Pa);
+  const AH = e_Pa / (RV * T_K);
+  const Tw_K = solveWetBulb(T_K, e_Pa);
+  const VPD_Pa = es_Pa - e_Pa;
+  return { T_K, e_Pa, es_Pa, RH, Td_K, AH, Tw_K, VPD_Pa };
+}
+
+function validate(d) {
+  if (!isFinite(d.T_K) || !isFinite(d.e_Pa)) return "noSolution";
+  if (d.RH < -0.0005 || d.RH > 1.02) return "rhOutOfRange";
+  if (d.e_Pa < 0) return "negativePressure";
+  if (!isFinite(d.Tw_K)) return "noSolution";
+  if (d.T_K < 150 || d.T_K > 420) return "tempOutOfRange";
+  return null;
+}
+
+/* =========================================================================
+   3. UNIT CONVERSION (datengetrieben)
+   ========================================================================= */
+const UNITS = {
+  temperature: {
+    C: { toBase: v => v + KELVIN0,            fromBase: v => v - KELVIN0,            symbol: "°C" },
+    F: { toBase: v => (v - 32) * 5 / 9 + KELVIN0, fromBase: v => (v - KELVIN0) * 9 / 5 + 32, symbol: "°F" },
+    K: { toBase: v => v,                       fromBase: v => v,                      symbol: "K" },
+    R: { toBase: v => v * 5 / 9,                fromBase: v => v * 9 / 5,               symbol: "°R" }
+  },
+  pressure: {
+    Pa:   { toBase: v => v,          fromBase: v => v,          symbol: "Pa" },
+    hPa:  { toBase: v => v * 100,    fromBase: v => v / 100,    symbol: "hPa" },
+    kPa:  { toBase: v => v * 1000,   fromBase: v => v / 1000,   symbol: "kPa" },
+    bar:  { toBase: v => v * 100000, fromBase: v => v / 100000, symbol: "bar" },
+    mbar: { toBase: v => v * 100,    fromBase: v => v / 100,    symbol: "mbar" },
+    mmHg: { toBase: v => v * 133.322, fromBase: v => v / 133.322, symbol: "mmHg" },
+    Torr: { toBase: v => v * 133.322, fromBase: v => v / 133.322, symbol: "Torr" },
+    psi:  { toBase: v => v * 6894.76, fromBase: v => v / 6894.76, symbol: "psi" }
+  },
+  absHumidity: {
+    "g/m3":  { toBase: v => v / 1000, fromBase: v => v * 1000, symbol: "g/m³" },
+    "kg/m3": { toBase: v => v,        fromBase: v => v,        symbol: "kg/m³" }
+  },
+  ratio: {
+    pct: { toBase: v => v / 100, fromBase: v => v * 100, symbol: "%" }
+  }
+};
+
+const VAR_META = {
+  T:  { kind: "temperature", label: "temperature" },
+  RH: { kind: "ratio",       label: "relHumidity" },
+  Td: { kind: "temperature", label: "dewPoint" },
+  e:  { kind: "pressure",    label: "vaporPressure" },
+  AH: { kind: "absHumidity", label: "absHumidity" },
+  Tw: { kind: "temperature", label: "wetBulb" }
+};
+
+const UNIT_PRESETS = {
+  metric:   { temperature: "C", pressure: "hPa", absHumidity: "g/m3" },
+  si:       { temperature: "K", pressure: "Pa",  absHumidity: "kg/m3" },
+  imperial: { temperature: "F", pressure: "psi", absHumidity: "g/m3" }
+};
+
+/* =========================================================================
+   4. INTERNATIONALIZATION
+   ========================================================================= */
+const I18N = {
+  de: {
+    appTitle: "DewPoint Lab", appSubtitle: "Erkunde die Physik feuchter Luft.",
+    temperature: "Temperatur", relHumidity: "Relative Feuchte", dewPoint: "Taupunkt",
+    vaporPressure: "Dampfdruck", absHumidity: "Absolute Feuchte", wetBulb: "Wet Bulb",
+    lock: "Fixiert", lastInput: "zuletzt geändert",
+    detailsShow: "Details anzeigen", detailsHide: "Details ausblenden",
+    satVaporPressure: "Sättigungsdampfdruck", vpd: "Dampfdruckdefizit (VPD)",
+    assessTitle: "Empfinden beim aktuellen Taupunkt",
+    surfaceTitle: "Kondensationsrisiko an einer Oberfläche",
+    surfaceLabel: "Oberflächentemperatur", surfaceEmpty: "Oberflächentemperatur eingeben, um das Kondensationsrisiko zu prüfen.",
+    surfaceOk: "Taupunktabstand: {diff}. Keine Kondensation an dieser Oberfläche zu erwarten.",
+    surfaceRisk: "Taupunktabstand: {diff}. Kondensation an dieser Oberfläche möglich.",
+    surfaceNote: "Die tatsächliche Kondensation hängt zusätzlich von Material, Luftbewegung und Zeit ab.",
+    exploreTitle: "Explorer – Parameter live verändern",
+    chartTitle: "Taupunkt in Abhängigkeit der relativen Feuchte (bei aktueller Temperatur)",
+    reset: "Zurücksetzen", share: "Teilen", shareCopied: "Link kopiert",
+    footerNote: "Berechnung basiert auf der Magnus-Näherung für den Sättigungsdampfdruck. Alle Angaben ohne Gewähr.",
+    errNoSolution: "Für diese Kombination existiert keine physikalisch gültige Lösung.",
+    errRhOutOfRange: "Ergebnis ergäbe eine relative Feuchte ausserhalb 0–100 %.",
+    errTempOutOfRange: "Temperatur ausserhalb des unterstützten Bereichs.",
+    errNegativePressure: "Ergebnis ergäbe einen negativen Dampfdruck.",
+    errEmpty: "Bitte einen Wert eingeben.", errNaN: "Bitte eine gültige Zahl eingeben.",
+    physExplain_T: "Die Lufttemperatur, gemessen an der aktuellen Messstelle.",
+    physExplain_RH: "Anteil des tatsächlichen Dampfdrucks am Sättigungsdampfdruck bei dieser Temperatur.",
+    physExplain_Td: "Die Temperatur, auf die die Luft abgekühlt werden muss, damit sie wasserdampfgesättigt ist (RH=100%).",
+    physExplain_e: "Der tatsächliche Partialdruck des in der Luft enthaltenen Wasserdampfs.",
+    physExplain_AH: "Masse Wasserdampf pro Volumen feuchter Luft.",
+    physExplain_Tw: "Temperatur, die ein befeuchteter Thermometerfühler durch Verdunstungskühlung erreicht.",
+    catVeryDry: "sehr trocken", catDry: "trocken", catCoolDry: "trocken/angenehm",
+    catPleasant: "angenehm", catHumid: "zunehmend feucht", catMuggy: "schwül",
+    catVeryMuggy: "sehr schwül – Jammern erlaubt",
+    descVeryDry: "Die Luft enthält sehr wenig Feuchtigkeit.",
+    descDry: "Trockene Luft, für die meisten angenehm neutral.",
+    descCoolDry: "Angenehme, eher trockene Luft.",
+    descPleasant: "Für die meisten Menschen als angenehm empfunden.",
+    descHumid: "Die Luft beginnt sich zunehmend feucht anzufühlen.",
+    descMuggy: "Für viele Menschen fühlt sich die Luft bereits schwül an.",
+    descVeryMuggy: "Die Luft enthält sehr viel Wasserdampf – jetzt darf gejammert werden."
+  },
+  en: {
+    appTitle: "DewPoint Lab", appSubtitle: "Explore the physics of moist air.",
+    temperature: "Temperature", relHumidity: "Relative Humidity", dewPoint: "Dew Point",
+    vaporPressure: "Vapor Pressure", absHumidity: "Absolute Humidity", wetBulb: "Wet Bulb",
+    lock: "Locked", lastInput: "last edited",
+    detailsShow: "Show details", detailsHide: "Hide details",
+    satVaporPressure: "Saturation Vapor Pressure", vpd: "Vapor Pressure Deficit (VPD)",
+    assessTitle: "Comfort at the current dew point",
+    surfaceTitle: "Condensation risk on a surface",
+    surfaceLabel: "Surface temperature", surfaceEmpty: "Enter a surface temperature to check condensation risk.",
+    surfaceOk: "Dew point margin: {diff}. No condensation expected on this surface.",
+    surfaceRisk: "Dew point margin: {diff}. Condensation possible on this surface.",
+    surfaceNote: "Actual condensation also depends on material, air movement and time.",
+    exploreTitle: "Explorer – change a parameter live",
+    chartTitle: "Dew point vs. relative humidity (at current temperature)",
+    reset: "Reset", share: "Share", shareCopied: "Link copied",
+    footerNote: "Calculations use the Magnus approximation for saturation vapor pressure. No warranty.",
+    errNoSolution: "No physically valid solution exists for this combination.",
+    errRhOutOfRange: "Result would imply a relative humidity outside 0–100%.",
+    errTempOutOfRange: "Temperature outside the supported range.",
+    errNegativePressure: "Result would imply a negative vapor pressure.",
+    errEmpty: "Please enter a value.", errNaN: "Please enter a valid number.",
+    physExplain_T: "The air temperature at the current location.",
+    physExplain_RH: "Ratio of actual to saturation vapor pressure at this temperature.",
+    physExplain_Td: "The temperature air must be cooled to in order to become saturated (RH=100%).",
+    physExplain_e: "The actual partial pressure of water vapor in the air.",
+    physExplain_AH: "Mass of water vapor per volume of moist air.",
+    physExplain_Tw: "Temperature a wetted thermometer reaches through evaporative cooling.",
+    catVeryDry: "very dry", catDry: "dry", catCoolDry: "dry/pleasant",
+    catPleasant: "pleasant", catHumid: "increasingly humid", catMuggy: "muggy",
+    catVeryMuggy: "very muggy – complaining permitted",
+    descVeryDry: "The air holds very little moisture.",
+    descDry: "Dry air, neutral for most people.",
+    descCoolDry: "Pleasant, fairly dry air.",
+    descPleasant: "Considered comfortable by most people.",
+    descHumid: "Air is starting to feel humid.",
+    descMuggy: "Many people already find this muggy.",
+    descVeryMuggy: "The air holds a lot of moisture – complaining is now allowed."
+  },
+  fr: {
+    appTitle: "DewPoint Lab", appSubtitle: "Explorez la physique de l'air humide.",
+    temperature: "Température", relHumidity: "Humidité relative", dewPoint: "Point de rosée",
+    vaporPressure: "Pression de vapeur", absHumidity: "Humidité absolue", wetBulb: "Thermomètre humide",
+    lock: "Fixé", lastInput: "dernière modification",
+    detailsShow: "Afficher les détails", detailsHide: "Masquer les détails",
+    satVaporPressure: "Pression de vapeur saturante", vpd: "Déficit de pression de vapeur (VPD)",
+    assessTitle: "Ressenti au point de rosée actuel",
+    surfaceTitle: "Risque de condensation sur une surface",
+    surfaceLabel: "Température de surface", surfaceEmpty: "Entrez une température de surface pour vérifier le risque.",
+    surfaceOk: "Marge par rapport au point de rosée : {diff}. Pas de condensation attendue.",
+    surfaceRisk: "Marge par rapport au point de rosée : {diff}. Condensation possible.",
+    surfaceNote: "La condensation réelle dépend aussi du matériau, du mouvement de l'air et du temps.",
+    exploreTitle: "Explorateur – modifier un paramètre en direct",
+    chartTitle: "Point de rosée en fonction de l'humidité relative (à température actuelle)",
+    reset: "Réinitialiser", share: "Partager", shareCopied: "Lien copié",
+    footerNote: "Calcul basé sur l'approximation de Magnus pour la pression de vapeur saturante. Sans garantie.",
+    errNoSolution: "Aucune solution physiquement valide pour cette combinaison.",
+    errRhOutOfRange: "Le résultat impliquerait une humidité relative hors de 0–100 %.",
+    errTempOutOfRange: "Température hors de la plage prise en charge.",
+    errNegativePressure: "Le résultat impliquerait une pression de vapeur négative.",
+    errEmpty: "Veuillez entrer une valeur.", errNaN: "Veuillez entrer un nombre valide.",
+    physExplain_T: "La température de l'air à l'endroit actuel.",
+    physExplain_RH: "Rapport entre la pression de vapeur réelle et la pression de vapeur saturante à cette température.",
+    physExplain_Td: "La température à laquelle l'air doit être refroidi pour devenir saturé (HR=100%).",
+    physExplain_e: "La pression partielle réelle de la vapeur d'eau dans l'air.",
+    physExplain_AH: "Masse de vapeur d'eau par volume d'air humide.",
+    physExplain_Tw: "Température atteinte par un thermomètre humide par refroidissement évaporatif.",
+    catVeryDry: "très sec", catDry: "sec", catCoolDry: "sec/agréable",
+    catPleasant: "agréable", catHumid: "de plus en plus humide", catMuggy: "lourd",
+    catVeryMuggy: "très lourd – plaintes autorisées",
+    descVeryDry: "L'air contient très peu d'humidité.",
+    descDry: "Air sec, neutre pour la plupart des gens.",
+    descCoolDry: "Air agréable et plutôt sec.",
+    descPleasant: "Considéré comme confortable par la plupart.",
+    descHumid: "L'air commence à sembler humide.",
+    descMuggy: "Beaucoup trouvent déjà l'air lourd.",
+    descVeryMuggy: "L'air contient énormément de vapeur d'eau – les plaintes sont permises."
+  },
+  it: {
+    appTitle: "DewPoint Lab", appSubtitle: "Esplora la fisica dell'aria umida.",
+    temperature: "Temperatura", relHumidity: "Umidità relativa", dewPoint: "Punto di rugiada",
+    vaporPressure: "Pressione di vapore", absHumidity: "Umidità assoluta", wetBulb: "Bulbo umido",
+    lock: "Fissato", lastInput: "ultima modifica",
+    detailsShow: "Mostra dettagli", detailsHide: "Nascondi dettagli",
+    satVaporPressure: "Pressione di vapore saturo", vpd: "Deficit di pressione di vapore (VPD)",
+    assessTitle: "Percezione al punto di rugiada attuale",
+    surfaceTitle: "Rischio di condensa su una superficie",
+    surfaceLabel: "Temperatura superficiale", surfaceEmpty: "Inserisci una temperatura superficiale per verificare il rischio.",
+    surfaceOk: "Margine dal punto di rugiada: {diff}. Nessuna condensa prevista.",
+    surfaceRisk: "Margine dal punto di rugiada: {diff}. Condensa possibile.",
+    surfaceNote: "La condensa reale dipende anche da materiale, movimento dell'aria e tempo.",
+    exploreTitle: "Esploratore – modifica un parametro in tempo reale",
+    chartTitle: "Punto di rugiada in funzione dell'umidità relativa (alla temperatura attuale)",
+    reset: "Ripristina", share: "Condividi", shareCopied: "Link copiato",
+    footerNote: "Calcolo basato sull'approssimazione di Magnus per la pressione di vapore saturo. Senza garanzia.",
+    errNoSolution: "Per questa combinazione non esiste una soluzione fisicamente valida.",
+    errRhOutOfRange: "Il risultato implicherebbe un'umidità relativa fuori da 0–100%.",
+    errTempOutOfRange: "Temperatura fuori dall'intervallo supportato.",
+    errNegativePressure: "Il risultato implicherebbe una pressione di vapore negativa.",
+    errEmpty: "Inserisci un valore.", errNaN: "Inserisci un numero valido.",
+    physExplain_T: "La temperatura dell'aria nel punto attuale.",
+    physExplain_RH: "Rapporto tra la pressione di vapore effettiva e quella di saturazione a questa temperatura.",
+    physExplain_Td: "La temperatura a cui l'aria deve essere raffreddata per saturarsi (UR=100%).",
+    physExplain_e: "La pressione parziale effettiva del vapore acqueo nell'aria.",
+    physExplain_AH: "Massa di vapore acqueo per volume di aria umida.",
+    physExplain_Tw: "Temperatura raggiunta da un termometro bagnato per raffreddamento evaporativo.",
+    catVeryDry: "molto secco", catDry: "secco", catCoolDry: "secco/gradevole",
+    catPleasant: "gradevole", catHumid: "sempre più umido", catMuggy: "afoso",
+    catVeryMuggy: "molto afoso – lamentele permesse",
+    descVeryDry: "L'aria contiene pochissima umidità.",
+    descDry: "Aria secca, neutra per la maggior parte delle persone.",
+    descCoolDry: "Aria gradevole e piuttosto secca.",
+    descPleasant: "Considerata confortevole dalla maggior parte delle persone.",
+    descHumid: "L'aria inizia a sembrare umida.",
+    descMuggy: "Molti trovano già l'aria afosa.",
+    descVeryMuggy: "L'aria contiene moltissimo vapore acqueo – ora ci si può lamentare."
+  }
+};
+const LANG_NAMES = { de: "Deutsch", en: "English", fr: "Français", it: "Italiano" };
+let currentLang = "de";
+
+function t(key, params) {
+  const dict = I18N[currentLang] || I18N.de;
+  let s = dict[key] !== undefined ? dict[key] : (I18N.de[key] !== undefined ? I18N.de[key] : key);
+  if (params) {
+    Object.keys(params).forEach(k => { s = s.replace("{" + k + "}", params[k]); });
+  }
+  return s;
+}
+
+function detectLang() {
+  const nav = (navigator.language || "de").slice(0, 2).toLowerCase();
+  return I18N[nav] ? nav : "de";
+}
+
+function formatNumber(value, decimals) {
+  try {
+    return new Intl.NumberFormat(currentLang, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+  } catch (e) {
+    return value.toFixed(decimals);
+  }
+}
+function parseLocaleNumber(str) {
+  if (typeof str !== "string") return NaN;
+  let s = str.trim();
+  if (s === "") return NaN;
+  // Akzeptiere sowohl "," als auch "." als Dezimaltrennzeichen, egal welche Sprache aktiv ist
+  const lastComma = s.lastIndexOf(","), lastDot = s.lastIndexOf(".");
+  if (lastComma > -1 && lastComma > lastDot) {
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else {
+    s = s.replace(/,/g, "");
+  }
+  const n = parseFloat(s);
+  return n;
+}
+
+/* =========================================================================
+   5. STATE MANAGEMENT (single source of truth)
+   ========================================================================= */
+const state = {
+  lockedVar: DEFAULTS.lockedVar,
+  lastInputVar: "RH",
+  T_K: DEFAULTS.T_K,
+  e_Pa: DEFAULTS.RH * esPa(DEFAULTS.T_K),
+  derived: null,
+  errorKey: null,
+  units: Object.assign({}, UNIT_PRESETS.metric),
+  unitPreset: "metric",
+  theme: "auto",
+  surfaceT_K: null
+};
+state.derived = deriveAll(state.T_K, state.e_Pa);
+
+function currentValueOf(varName, d) {
+  d = d || state.derived;
+  switch (varName) {
+    case "T": return d.T_K;
+    case "RH": return d.RH;
+    case "Td": return d.Td_K;
+    case "e": return d.e_Pa;
+    case "AH": return d.AH;
+    case "Tw": return d.Tw_K;
+  }
+}
+
+// Zentrale Funktion: ein Feld wurde manuell auf value_SI geaendert.
+function applyManualInput(varName, value_SI) {
+  const prevT = state.T_K;
+  let lockedVar = state.lockedVar;
+  if (lockedVar === varName) {
+    // Der gesperrte Wert selbst wurde geaendert (Spec 4.5): bleibt gesperrt,
+    // zweite unabhaengige Variable bleibt die zuletzt manuell bearbeitete.
+    const otherVar = state.lastInputVar !== varName ? state.lastInputVar : fallbackVar(varName);
+    const otherVal = currentValueOf(otherVar);
+    const r = solveTAndE(lockedVar, value_SI, otherVar, otherVal, prevT);
+    finalizeState(r, lockedVar, varName === state.lastInputVar ? otherVar : state.lastInputVar);
+  } else {
+    // varName wird neue zweite unabhaengige Variable (Spec 4.4)
+    const lockedVal = currentValueOf(lockedVar);
+    const r = solveTAndE(lockedVar, lockedVal, varName, value_SI, prevT);
+    finalizeState(r, lockedVar, varName);
+  }
+}
+
+function fallbackVar(excludeVar) {
+  for (const v of VAR_PRIORITY) { if (v !== excludeVar) return v; }
+  return "RH";
+}
+
+function finalizeState(result, lockedVar, lastInputVar) {
+  state.lockedVar = lockedVar;
+  state.lastInputVar = lastInputVar;
+  if (!isFinite(result.T_K) || !isFinite(result.e_Pa)) {
+    state.errorKey = "noSolution";
+    render();
+    return;
+  }
+  const d = deriveAll(result.T_K, result.e_Pa);
+  const err = validate(d);
+  if (err) {
+    state.errorKey = err;
+    render();
+    return;
+  }
+  state.T_K = result.T_K;
+  state.e_Pa = result.e_Pa;
+  state.derived = d;
+  state.errorKey = null;
+  persist();
+  render();
+}
+
+function setLocked(varName) {
+  if (state.lockedVar === varName) return;
+  if (state.lastInputVar === varName) {
+    state.lastInputVar = fallbackVar(varName);
+  }
+  state.lockedVar = varName;
+  persist();
+  render();
+}
+
+function resetAll() {
+  state.lockedVar = DEFAULTS.lockedVar;
+  state.lastInputVar = "RH";
+  state.T_K = DEFAULTS.T_K;
+  state.e_Pa = DEFAULTS.RH * esPa(DEFAULTS.T_K);
+  state.derived = deriveAll(state.T_K, state.e_Pa);
+  state.errorKey = null;
+  state.surfaceT_K = null;
+  persist();
+  render();
+}
+
+/* =========================================================================
+   6. UI RENDERING
+   ========================================================================= */
+const gridEl = document.getElementById("varGrid");
+
+const FIELD_DEFS = [
+  { key: "T",  kind: "temperature" },
+  { key: "RH", kind: "ratio" },
+  { key: "Td", kind: "temperature" },
+  { key: "e",  kind: "pressure" },
+  { key: "AH", kind: "absHumidity" },
+  { key: "Tw", kind: "temperature" }
+];
+
+const fieldRefs = {};
+
+function unitsForKind(kind) {
+  return UNITS[kind];
+}
+
+function buildUnitSelect(select, kind, selectedUnit) {
+  select.innerHTML = "";
+  Object.keys(unitsForKind(kind)).forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u;
+    opt.textContent = unitsForKind(kind)[u].symbol;
+    if (u === selectedUnit) opt.selected = true;
+    select.appendChild(opt);
+  });
+}
+
+function buildGrid() {
+  gridEl.innerHTML = "";
+  FIELD_DEFS.forEach(fd => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.var = fd.key;
+
+    const head = document.createElement("div");
+    head.className = "card-head";
+    const label = document.createElement("span");
+    label.className = "card-label";
+    label.dataset.i18n = VAR_META[fd.key].label;
+    const lockBtn = document.createElement("button");
+    lockBtn.type = "button";
+    lockBtn.className = "lock-btn";
+    lockBtn.setAttribute("aria-pressed", "false");
+    lockBtn.title = t("lock");
+    lockBtn.textContent = "🔓";
+    lockBtn.addEventListener("click", () => setLocked(fd.key));
+    head.appendChild(label);
+    head.appendChild(lockBtn);
+
+    const row = document.createElement("div");
+    row.className = "value-row";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.inputMode = "decimal";
+    input.id = "input_" + fd.key;
+    const inputLabel = document.createElement("label");
+    inputLabel.htmlFor = input.id;
+    inputLabel.className = "visually-hidden";
+    inputLabel.dataset.i18n = VAR_META[fd.key].label;
+    const unitSelect = document.createElement("select");
+    unitSelect.setAttribute("aria-label", "unit");
+
+    row.appendChild(inputLabel);
+    row.appendChild(input);
+    if (fd.kind !== "ratio") row.appendChild(unitSelect);
+    else { const pct = document.createElement("span"); pct.textContent = "%"; pct.style.color = "var(--text-muted)"; row.appendChild(pct); }
+
+    const errDiv = document.createElement("div");
+    errDiv.className = "card-error";
+    const hintDiv = document.createElement("div");
+    hintDiv.className = "card-hint";
+
+    const explain = document.createElement("details");
+    explain.className = "explain";
+    const summary = document.createElement("summary");
+    summary.dataset.i18n = "detailsShow";
+    summary.textContent = "?";
+    const body = document.createElement("div");
+    body.className = "explain-body";
+    body.dataset.i18nKey = "physExplain_" + fd.key;
+    explain.appendChild(summary);
+    explain.appendChild(body);
+
+    card.appendChild(head);
+    card.appendChild(row);
+    card.appendChild(errDiv);
+    card.appendChild(hintDiv);
+    card.appendChild(explain);
+    gridEl.appendChild(card);
+
+    fieldRefs[fd.key] = { card, label, lockBtn, input, unitSelect, errDiv, hintDiv, explainBody: body, kind: fd.kind };
+
+    if (fd.kind !== "ratio") {
+      buildUnitSelect(unitSelect, fd.kind, state.units[fd.kind]);
+      unitSelect.addEventListener("change", () => {
+        state.units[fd.kind] = unitSelect.value;
+        persist();
+        renderValues();
+      });
+    }
+
+    input.addEventListener("change", () => onFieldChange(fd.key));
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { input.blur(); } });
+  });
+}
+
+function onFieldChange(varName) {
+  const ref = fieldRefs[varName];
+  const raw = ref.input.value;
+  if (raw.trim() === "") { ref.errDiv.textContent = t("errEmpty"); return; }
+  const n = parseLocaleNumber(raw);
+  if (!isFinite(n)) { ref.errDiv.textContent = t("errNaN"); return; }
+
+  const kind = VAR_META[varName].kind;
+  let value_SI;
+  if (kind === "ratio") value_SI = UNITS.ratio.pct.toBase(n);
+  else value_SI = UNITS[kind][state.units[kind]].toBase(n);
+
+  applyManualInput(varName, value_SI);
+}
+
+function renderLabelsAndStatic() {
+  document.documentElement.lang = currentLang;
+  document.getElementById("appTitle").textContent = t("appTitle");
+  document.getElementById("appSubtitle").textContent = t("appSubtitle");
+  document.getElementById("assessTitle").textContent = t("assessTitle");
+  document.getElementById("surfaceTitle").textContent = t("surfaceTitle");
+  document.getElementById("surfaceLabel").textContent = t("surfaceLabel");
+  document.getElementById("exploreTitle").textContent = t("exploreTitle");
+  document.getElementById("chartTitle").textContent = t("chartTitle");
+  document.getElementById("shareLabel").textContent = t("share");
+  document.getElementById("resetLabel").textContent = t("reset");
+  document.getElementById("footerNote").textContent = t("footerNote");
+  document.getElementById("detailsToggle").textContent = detailsOpen ? t("detailsHide") : t("detailsShow");
+
+  Object.keys(fieldRefs).forEach(k => {
+    const ref = fieldRefs[k];
+    ref.label.textContent = t(VAR_META[k].label);
+    ref.explainBody.textContent = t("physExplain_" + k);
+    ref.explainBody.parentElement.querySelector("summary").textContent = "?";
+  });
+
+  buildExploreOptions();
+  buildLangSelect();
+  buildUnitPresetSelect();
+  if (fieldRefs.T) buildUnitSelect(fieldRefs.T.unitSelect, "temperature", state.units.temperature);
+  if (fieldRefs.Td) buildUnitSelect(fieldRefs.Td.unitSelect, "temperature", state.units.temperature);
+  if (fieldRefs.Tw) buildUnitSelect(fieldRefs.Tw.unitSelect, "temperature", state.units.temperature);
+  if (fieldRefs.e) buildUnitSelect(fieldRefs.e.unitSelect, "pressure", state.units.pressure);
+  if (fieldRefs.AH) buildUnitSelect(fieldRefs.AH.unitSelect, "absHumidity", state.units.absHumidity);
+  buildUnitSelect(document.getElementById("surfaceUnit"), "temperature", state.units.temperature);
+}
+
+function renderValues() {
+  const d = state.derived;
+  Object.keys(fieldRefs).forEach(k => {
+    const ref = fieldRefs[k];
+    const kind = VAR_META[k].kind;
+    const valSI = currentValueOf(k, d);
+    let display;
+    if (kind === "ratio") display = UNITS.ratio.pct.fromBase(valSI);
+    else display = UNITS[kind][state.units[kind]].fromBase(valSI);
+    if (document.activeElement !== ref.input) {
+      ref.input.value = formatNumber(display, DECIMALS[k]);
+    }
+    ref.card.classList.toggle("is-locked", state.lockedVar === k);
+    ref.card.classList.toggle("is-last-input", state.lastInputVar === k);
+    ref.lockBtn.textContent = state.lockedVar === k ? "🔒" : "🔓";
+    ref.lockBtn.setAttribute("aria-pressed", state.lockedVar === k ? "true" : "false");
+    ref.hintDiv.textContent = state.lockedVar === k ? t("lock") : (state.lastInputVar === k ? t("lastInput") : "");
+
+    const err = (state.errorKey && (k === state.lockedVar || k === state.lastInputVar)) ? state.errorKey : null;
+    ref.card.classList.toggle("has-error", !!state.errorKey && (k !== state.lockedVar && k !== state.lastInputVar ? false : true));
+  });
+
+  document.getElementById("varGrid").querySelectorAll(".card-error").forEach(e => e.textContent = "");
+  if (state.errorKey) {
+    const targetVar = state.lastInputVar;
+    if (fieldRefs[targetVar]) fieldRefs[targetVar].errDiv.textContent = t("err" + capitalize(state.errorKey));
+  }
+
+  renderDetails();
+  renderAssessment();
+  renderSurface();
+  renderExplore();
+  drawChart();
+}
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+let detailsOpen = false;
+document.getElementById("detailsToggle").addEventListener("click", () => {
+  detailsOpen = !detailsOpen;
+  document.getElementById("detailValues").hidden = !detailsOpen;
+  document.getElementById("detailsToggle").textContent = detailsOpen ? t("detailsHide") : t("detailsShow");
+  renderDetails();
+});
+function renderDetails() {
+  if (!detailsOpen) return;
+  const d = state.derived;
+  const pUnit = state.units.pressure;
+  const es = UNITS.pressure[pUnit].fromBase(d.es_Pa);
+  const vpd = UNITS.pressure[pUnit].fromBase(d.VPD_Pa);
+  document.getElementById("detailValues").innerHTML =
+    "<span>" + t("satVaporPressure") + ": <b>" + formatNumber(es, DECIMALS.es) + " " + UNITS.pressure[pUnit].symbol + "</b></span>" +
+    "<span>" + t("vpd") + ": <b>" + formatNumber(vpd, DECIMALS.VPD) + " " + UNITS.pressure[pUnit].symbol + "</b></span>";
+}
+
+function renderAssessment() {
+  const Tc = state.derived.Td_K - KELVIN0;
+  const cat = DEWPOINT_THRESHOLDS.find(c => Tc < c.max) || DEWPOINT_THRESHOLDS[DEWPOINT_THRESHOLDS.length - 1];
+  document.getElementById("assessDot").style.background = cat.color;
+  document.getElementById("assessLabel").textContent = t("cat" + capitalize(cat.key));
+  document.getElementById("assessDesc").textContent = t("desc" + capitalize(cat.key));
+}
+
+function renderSurface() {
+  const resultEl = document.getElementById("surfaceResult");
+  if (state.surfaceT_K === null) { resultEl.hidden = true; return; }
+  const diffK = state.surfaceT_K - state.derived.Td_K;
+  const tUnit = state.units.temperature;
+  const diffDisplayHigh = UNITS.temperature[tUnit].fromBase(state.surfaceT_K);
+  const diffDisplayLow = UNITS.temperature[tUnit].fromBase(state.derived.Td_K);
+  // Differenz als Kelvin-Schritt (bei linearen Skalen ausser Fahrenheit/Rankine-Offset-frei) - hier immer in K/°C-Schritten anzeigen
+  const diffK_str = (diffK >= 0 ? "+" : "") + formatNumber(diffK, 1) + " K";
+  resultEl.hidden = false;
+  resultEl.className = "surface-result " + (diffK >= 0 ? "ok" : "risk");
+  resultEl.innerHTML = "<div>" + t(diffK >= 0 ? "surfaceOk" : "surfaceRisk", { diff: diffK_str }) + "</div>" +
+    "<div style='margin-top:4px;color:var(--text-muted);font-size:0.78rem'>" + t("surfaceNote") + "</div>";
+}
+
+const surfaceInput = document.getElementById("surfaceTempInput");
+surfaceInput.addEventListener("change", () => {
+  const raw = surfaceInput.value.trim();
+  if (raw === "") { state.surfaceT_K = null; renderSurface(); return; }
+  const n = parseLocaleNumber(raw);
+  if (!isFinite(n)) return;
+  state.surfaceT_K = UNITS.temperature[state.units.temperature].toBase(n);
+  renderSurface();
+});
+document.getElementById("surfaceUnit").addEventListener("change", (e) => {
+  state.units.temperature = e.target.value;
+  persist();
+  syncTemperatureUnitDisplays();
+  renderValues();
+});
+function syncTemperatureUnitDisplays() {
+  ["T", "Td", "Tw"].forEach(k => { if (fieldRefs[k]) fieldRefs[k].unitSelect.value = state.units.temperature; });
+  document.getElementById("surfaceUnit").value = state.units.temperature;
+}
+[["T"], ["Td"], ["Tw"]].forEach(([k]) => {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (fieldRefs[k]) fieldRefs[k].unitSelect.addEventListener("change", () => {
+      state.units.temperature = fieldRefs[k].unitSelect.value;
+      persist();
+      syncTemperatureUnitDisplays();
+      renderValues();
+    });
+  });
+});
+
+/* Explorer (Section 14) */
+const exploreVarSelect = document.getElementById("exploreVar");
+const exploreSlider = document.getElementById("exploreSlider");
+function buildExploreOptions() {
+  const cur = exploreVarSelect.value || state.lastInputVar;
+  exploreVarSelect.innerHTML = "";
+  VAR_ORDER.forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v;
+    opt.textContent = t(VAR_META[v].label);
+    exploreVarSelect.appendChild(opt);
+  });
+  exploreVarSelect.value = VAR_ORDER.includes(cur) ? cur : state.lastInputVar;
+}
+function exploreRangeFor(varName) {
+  switch (varName) {
+    case "T": return { min: 193.15, max: 333.15 };
+    case "RH": return { min: 0, max: 1 };
+    case "Td": return { min: 193.15, max: 333.15 };
+    case "e": return { min: 1, max: 10000 };
+    case "AH": return { min: 0, max: 0.05 };
+    case "Tw": return { min: 193.15, max: 333.15 };
+  }
+}
+function renderExplore() {
+  const v = exploreVarSelect.value;
+  const range = exploreRangeFor(v);
+  exploreSlider.min = range.min;
+  exploreSlider.max = range.max;
+  exploreSlider.step = (range.max - range.min) / 500;
+  const curSI = currentValueOf(v);
+  exploreSlider.value = Math.min(Math.max(curSI, range.min), range.max);
+  const kind = VAR_META[v].kind;
+  const fmt = (siVal) => {
+    if (kind === "ratio") return formatNumber(UNITS.ratio.pct.fromBase(siVal), 0) + " %";
+    const u = state.units[kind];
+    return formatNumber(UNITS[kind][u].fromBase(siVal), 1) + " " + UNITS[kind][u].symbol;
+  };
+  document.getElementById("exploreMinLabel").textContent = fmt(range.min);
+  document.getElementById("exploreMaxLabel").textContent = fmt(range.max);
+  document.getElementById("exploreCurLabel").textContent = fmt(curSI);
+}
+exploreVarSelect.addEventListener("change", renderExplore);
+exploreSlider.addEventListener("input", () => {
+  const v = exploreVarSelect.value;
+  applyManualInput(v, parseFloat(exploreSlider.value));
+});
+
+/* =========================================================================
+   7. CHART (Canvas, keine externe Bibliothek)
+   ========================================================================= */
+const canvas = document.getElementById("chart1");
+const ctx = canvas.getContext("2d");
+function drawChart() {
+  const cssW = canvas.clientWidth || 900;
+  const cssH = 260;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = cssW * dpr; canvas.height = cssH * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  const styles = getComputedStyle(document.documentElement);
+  const textColor = styles.getPropertyValue("--text-muted").trim();
+  const accent = styles.getPropertyValue("--accent").trim();
+  const border = styles.getPropertyValue("--border").trim();
+
+  const padL = 46, padR = 14, padT = 14, padB = 30;
+  const plotW = cssW - padL - padR, plotH = cssH - padT - padB;
+
+  const T_K = state.T_K;
+  const N = 60;
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const rh = i / N;
+    const e = rh * esPa(T_K);
+    const td_K = e > 0 ? invertEsToK(e) : -90 + KELVIN0;
+    pts.push({ rh, td_C: td_K - KELVIN0 });
+  }
+  const tdMin = Math.min(...pts.map(p => p.td_C), state.derived.Td_K - KELVIN0);
+  const tdMax = Math.max(...pts.map(p => p.td_C), state.derived.Td_K - KELVIN0);
+  const yMin = tdMin - 2, yMax = tdMax + 2;
+
+  const xOf = rh => padL + rh * plotW;
+  const yOf = td => padT + (1 - (td - yMin) / (yMax - yMin)) * plotH;
+
+  ctx.strokeStyle = border; ctx.fillStyle = textColor;
+  ctx.font = "11px sans-serif";
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+  ctx.stroke();
+  for (let f = 0; f <= 4; f++) {
+    const rh = f / 4;
+    const x = xOf(rh);
+    ctx.fillText(Math.round(rh * 100) + "%", x - 10, padT + plotH + 18);
+  }
+  for (let f = 0; f <= 4; f++) {
+    const td = yMin + f / 4 * (yMax - yMin);
+    const y = yOf(td);
+    ctx.fillText(Math.round(td) + "°", 6, y + 4);
+    ctx.strokeStyle = border;
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.strokeStyle = accent; ctx.lineWidth = 2;
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = xOf(p.rh), y = yOf(p.td_C);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  const curX = xOf(state.derived.RH);
+  const curY = yOf(state.derived.Td_K - KELVIN0);
+  ctx.fillStyle = accent;
+  ctx.beginPath(); ctx.arc(curX, curY, 5, 0, 2 * Math.PI); ctx.fill();
+}
+window.addEventListener("resize", () => drawChart());
+
+/* =========================================================================
+   8. PERSISTENCE (localStorage, optional)
+   ========================================================================= */
+let storageAvailable = true;
+try {
+  const k = "__tp_test__"; localStorage.setItem(k, "1"); localStorage.removeItem(k);
+} catch (e) { storageAvailable = false; }
+
+function persist() {
+  if (!storageAvailable) return;
+  try {
+    const data = {
+      lang: currentLang, langAuto: langIsAuto,
+      units: state.units, unitPreset: state.unitPreset, theme: state.theme,
+      lockedVar: state.lockedVar, lastInputVar: state.lastInputVar,
+      T_K: state.T_K, e_Pa: state.e_Pa
+    };
+    localStorage.setItem("taupunkt-state", JSON.stringify(data));
+  } catch (e) { /* still functional without persistence */ }
+}
+function loadPersisted() {
+  if (!storageAvailable) return;
+  try {
+    const raw = localStorage.getItem("taupunkt-state");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.langAuto === false && data.lang) { currentLang = data.lang; langIsAuto = false; }
+    if (data.units) state.units = Object.assign({}, state.units, data.units);
+    if (data.unitPreset) state.unitPreset = data.unitPreset;
+    if (data.theme) state.theme = data.theme;
+    if (data.lockedVar) state.lockedVar = data.lockedVar;
+    if (data.lastInputVar) state.lastInputVar = data.lastInputVar;
+    if (isFinite(data.T_K) && isFinite(data.e_Pa)) {
+      state.T_K = data.T_K; state.e_Pa = data.e_Pa;
+      const d = deriveAll(state.T_K, state.e_Pa);
+      if (!validate(d)) state.derived = d;
+    }
+  } catch (e) { /* ignore corrupt storage */ }
+}
+
+/* =========================================================================
+   9. URL STATE SHARING
+   ========================================================================= */
+function loadFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  const T = params.get("T"), RH = params.get("RH");
+  if (T !== null && RH !== null && isFinite(parseFloat(T)) && isFinite(parseFloat(RH))) {
+    const T_K = parseFloat(T) + KELVIN0;
+    const RHv = parseFloat(RH) / 100;
+    const e_Pa = RHv * esPa(T_K);
+    const d = deriveAll(T_K, e_Pa);
+    if (!validate(d)) {
+      state.T_K = T_K; state.e_Pa = e_Pa; state.derived = d;
+      state.lockedVar = "T"; state.lastInputVar = "RH";
+    }
+  }
+}
+document.getElementById("shareBtn").addEventListener("click", async () => {
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.searchParams.set("T", (state.T_K - KELVIN0).toFixed(1));
+  url.searchParams.set("RH", (state.derived.RH * 100).toFixed(0));
+  const shareUrl = url.toString();
+  if (navigator.share) {
+    try { await navigator.share({ title: t("appTitle"), url: shareUrl }); return; } catch (e) { /* fall through to copy */ }
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    announce(t("shareCopied"));
+  } catch (e) {
+    window.prompt(t("share") + ":", shareUrl);
+  }
+});
+function announce(msg) {
+  const el = document.getElementById("liveRegion");
+  el.textContent = "";
+  setTimeout(() => { el.textContent = msg; }, 30);
+}
+
+/* =========================================================================
+   10. EVENT HANDLING / INIT (Sprache, Theme, Einheiten, Reset)
+   ========================================================================= */
+let langIsAuto = true;
+function buildLangSelect() {
+  const sel = document.getElementById("langSelect");
+  const cur = sel.value;
+  sel.innerHTML = "";
+  Object.keys(LANG_NAMES).forEach(l => {
+    const opt = document.createElement("option");
+    opt.value = l; opt.textContent = LANG_NAMES[l];
+    if (l === currentLang) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+document.getElementById("langSelect").addEventListener("change", (e) => {
+  currentLang = e.target.value;
+  langIsAuto = false;
+  persist();
+  renderLabelsAndStatic();
+  renderValues();
+});
+
+function buildUnitPresetSelect() {
+  const sel = document.getElementById("unitPreset");
+  const labels = { metric: { de: "Metrisch", en: "Metric", fr: "Métrique", it: "Metrico" },
+                   si: { de: "SI", en: "SI", fr: "SI", it: "SI" },
+                   imperial: { de: "Imperial", en: "Imperial", fr: "Impérial", it: "Imperiale" } };
+  const cur = state.unitPreset;
+  sel.innerHTML = "";
+  Object.keys(UNIT_PRESETS).forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p; opt.textContent = labels[p][currentLang] || labels[p].en;
+    if (p === cur) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+document.getElementById("unitPreset").addEventListener("change", (e) => {
+  state.unitPreset = e.target.value;
+  state.units = Object.assign({}, UNIT_PRESETS[state.unitPreset]);
+  persist();
+  renderLabelsAndStatic();
+  renderValues();
+});
+
+function applyTheme() {
+  const root = document.documentElement;
+  let effective = state.theme;
+  if (effective === "auto") {
+    effective = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  if (effective === "dark") root.setAttribute("data-theme", "dark");
+  else root.removeAttribute("data-theme");
+}
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const order = ["auto", "light", "dark"];
+  const idx = order.indexOf(state.theme);
+  state.theme = order[(idx + 1) % order.length];
+  persist();
+  applyTheme();
+});
+
+document.getElementById("resetBtn").addEventListener("click", resetAll);
+
+function render() {
+  renderValues();
+}
+
+function init() {
+  currentLang = detectLang();
+  loadPersisted();
+  if (langIsAuto) currentLang = detectLang();
+  loadFromURL();
+  buildGrid();
+  renderLabelsAndStatic();
+  applyTheme();
+  syncTemperatureUnitDisplays();
+  renderValues();
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
