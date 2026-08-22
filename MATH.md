@@ -169,83 +169,32 @@ holds, at the current temperature.
 
 Atmospheric pressure is **not** one of the six humidity variables and is
 never treated as a third independent variable alongside the locked/last-input
-pair. It is a separate environmental input, `p`, that only feeds into one
-place in the whole model: the wet-bulb equation (Section 3.3). It has no
-effect on `es`, `e`, `RH`, `Td`, or `AH` in this model (see the caveat in
-Section 7 on higher-order pressure effects that are deliberately neglected).
+pair. It is a separate environmental input, `p`, entered directly by the user
+(in any of the app's supported pressure units — Pa, hPa, kPa, bar, mbar,
+mmHg, Torr, psi — the same unit table used for vapor pressure and VPD), that
+only feeds into one place in the whole model: the wet-bulb equation
+(Section 3.3). It has no effect on `es`, `e`, `RH`, `Td`, or `AH` in this
+model (see the caveat in Section 7 on higher-order pressure effects that are
+deliberately neglected).
+
+The default/reset value is the ICAO standard atmosphere pressure:
+
+```
+P_STD = 101 325 Pa   (1013.25 hPa)
+```
 
 The moist-air state itself is still fully described by the canonical pair
 **(T, e)**, exactly as in Section 1 — adding pressure support did not change
-that. Changing the pressure mode or value never touches `T` or `e`; it only
-changes what `p` is fed into `solveWetBulb(T, e, p)` at render/derive time.
-Concretely, switching pressure mode recomputes the derived values (chiefly
-`Tw`) from the *existing* (T, e) — it never re-runs the two-variable solver
-of Section 5. This falls directly out of the (T, e) single-source-of-truth
-design: `Tw` is always a derived display value, never stored as ground
-truth, so there is nothing to reconcile when `p` changes, even if `Tw`
-happens to be one of the two currently "independent" fields the user is
-looking at.
+that. Changing `p` never touches `T` or `e`; it only changes what gets fed
+into `solveWetBulb(T, e, p)` at render/derive time. Concretely, editing the
+pressure field recomputes the derived values (chiefly `Tw`) from the
+*existing* (T, e) — it never re-runs the two-variable solver of Section 5.
+This falls directly out of the (T, e) single-source-of-truth design: `Tw` is
+always a derived display value, never stored as ground truth, so there is
+nothing to reconcile when `p` changes, even if `Tw` happens to be one of the
+two currently "independent" fields the user is looking at.
 
-### 4.1 Pressure modes
-
-The app offers three ways to obtain `p`:
-
-- **Default** — the ICAO standard atmosphere value:
-  ```
-  P_STD = 101 325 Pa   (1013.25 hPa)
-  ```
-- **Manual** — the user enters `p` directly, in any of the app's supported
-  pressure units (Pa, hPa, kPa, bar, mbar, mmHg, Torr, psi — the same unit
-  table used for vapor pressure and VPD).
-- **From altitude** — the user enters an altitude above sea level, `h`, in
-  meters, and the app computes the *standard* pressure for that altitude
-  (Section 4.2). This is explicitly a modeled estimate, not a measurement —
-  see the note below.
-
-### 4.2 Standard pressure from altitude
-
-The standard pressure at a given altitude is computed with the **ICAO
-Standard Atmosphere** / **U.S. Standard Atmosphere, 1976** troposphere
-formula (valid up to ~11 km, which comfortably covers the app's supported
-altitude range):
-
-```
-p(h) = P_STD · (1 − L·h / T0)^(g·M / (R·L))
-```
-
-with:
-
-| Symbol | Meaning | Value |
-|---|---|---|
-| L  | temperature lapse rate | 0.0065 K/m |
-| T0 | sea-level standard temperature | 288.15 K |
-| g  | standard gravity | 9.80665 m/s² |
-| M  | molar mass of dry air | 0.0289644 kg/mol |
-| R  | universal gas constant | 8.31446 J/(mol·K) |
-
-The exponent `g·M/(R·L)` evaluates to ≈ 5.25588, which the app uses as a
-precomputed constant.
-
-**Important distinction:** this is the *standard* pressure for that
-altitude — a modeled reference value, not a live meteorological
-measurement. Actual station pressure at a real location varies with weather
-(day-to-day swings of several hPa to a couple dozen hPa are normal) and is
-generally slightly different from the standard-atmosphere value for its
-altitude. The UI makes this explicit next to the altitude input. Anyone who
-knows their actual local station pressure should use "Manual" instead.
-
-**Supported altitude range:** −450 m to +9000 m (roughly Dead Sea depression
-to just above Mount Everest), chosen to stay within the formula's tropospheric
-validity range with margin, and to reject obviously mistaken inputs.
-
-**Source:**
-- International Civil Aviation Organization, *Manual of the ICAO Standard
-  Atmosphere*, Doc 7488.
-- NOAA, NASA, USAF, *U.S. Standard Atmosphere, 1976* (NOAA-S/T 76-1562) —
-  the troposphere layer of this model matches the ICAO standard atmosphere
-  and is the commonly cited source for these exact constants.
-
-### 4.3 Why only wet-bulb depends on pressure
+### 4.1 Why only wet-bulb depends on pressure
 
 Wet-bulb temperature depends on pressure because it is governed by the
 psychrometric equation (Section 3.3), which balances the energy of
@@ -314,16 +263,11 @@ After deriving a candidate state, the app checks:
 
 Separately, the atmospheric pressure input (Section 4) is validated on its
 own, independent of the humidity-state validation above, since it can be
-edited without touching T or e at all:
-
-- manual pressure: must be finite and at least 1000 Pa (a generous lower
-  bound — far below any realistic atmospheric value, just enough to catch
-  stray zero/negative input)
-- altitude: must be finite and within [−450 m, +9000 m] (Section 4.2)
-
-Both reject with a translated error message rather than silently clamping or
-falling back to the default, consistent with how humidity-field validation
-works.
+edited without touching T or e at all: it must be finite and at least
+1000 Pa (a generous lower bound — far below any realistic atmospheric value,
+just enough to catch stray zero/negative input). It rejects with a
+translated error message rather than silently clamping or falling back to
+the default, consistent with how humidity-field validation works.
 
 If the bisection solver in Section 5 finds no sign change in its search
 bracket, it returns "no solution" rather than an extrapolated or clamped
@@ -347,10 +291,6 @@ a number.
   here, consistent with this app's chosen accuracy tier — it would only be
   worth modeling if the saturation-vapor-pressure formula were also
   upgraded to a higher-precision one (e.g. Hyland–Wexler).
-- The "from altitude" pressure mode returns the *standard* pressure for
-  that altitude, not real, weather-dependent station pressure. This is
-  intentional (see Section 4.2) and is surfaced in the UI, not a
-  limitation to fix.
 - The Magnus approximation, while accurate for the supported range, is not
   the most precise formulation available (Goff–Gratch and Hyland–Wexler are
   more accurate but substantially more complex); this is a deliberate
@@ -378,8 +318,3 @@ a number.
 5. Vömel, H. *Saturation vapor pressure formulations.* NCAR Earth
    Observing Laboratory reference notes.
 6. Wikipedia contributors. *Psychrometric constant.*
-7. International Civil Aviation Organization. *Manual of the ICAO Standard
-   Atmosphere*, Doc 7488.
-8. NOAA, NASA, U.S. Air Force (1976). *U.S. Standard Atmosphere, 1976.*
-   NOAA-S/T 76-1562. (Source of the troposphere barometric formula and
-   constants used in Section 4.2.)

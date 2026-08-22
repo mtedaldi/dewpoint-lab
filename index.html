@@ -164,28 +164,15 @@
     <h2 id="pressureTitle">Atmosphärischer Druck</h2>
     <div class="surface-row">
       <div class="field">
-        <label for="pressureModeSelect" class="visually-hidden">Modus</label>
-        <select id="pressureModeSelect"></select>
-      </div>
-      <div class="field" id="pressureManualField" hidden>
-        <label for="pressureManualInput" id="pressureManualLabel">Luftdruck</label>
+        <label for="pressureInput" id="pressureManualLabel">Luftdruck</label>
         <div class="value-row">
-          <input type="text" id="pressureManualInput" inputmode="decimal" style="width:100px">
-          <select id="pressureManualUnit"></select>
+          <input type="text" id="pressureInput" inputmode="decimal" style="width:110px">
+          <select id="pressureUnit"></select>
         </div>
       </div>
-      <div class="field" id="pressureAltitudeField" hidden>
-        <label for="pressureAltitudeInput" id="pressureAltitudeLabel">Höhe über Meer</label>
-        <div class="value-row">
-          <input type="text" id="pressureAltitudeInput" inputmode="decimal" style="width:90px">
-          <span style="color:var(--text-muted)">m</span>
-        </div>
-      </div>
+      <button type="button" id="pressureResetBtn" class="icon-btn" title="Zurücksetzen">↺</button>
     </div>
     <div class="card-error" id="pressureError"></div>
-    <div class="card-hint" id="pressureDefaultNote"></div>
-    <div class="card-hint" id="pressureAltitudeNote" hidden></div>
-    <div class="card-hint" id="pressureAltitudeResult" hidden></div>
     <div class="card-hint" id="pressureComputedNote"></div>
   </section>
 
@@ -249,15 +236,9 @@
 const KELVIN0 = 273.15;
 const RV = 461.5;          // spezifische Gaskonstante Wasserdampf, J/(kg*K)
 const A_PSYCH = 6.62e-4;   // Psychrometerkonstante (belüftet/Assmann), 1/K
-const P_STD = 101325;      // Standardatmosphärendruck, Pa (ICAO/US Standard Atmosphere 1976)
-
-// ICAO/US Standard Atmosphere 1976, Troposphärenformel (gueltig bis ~11 km)
-const ALT_LAPSE = 0.0065;     // Temperaturgradient L, K/m
-const ALT_T0 = 288.15;        // Referenztemperatur T0, K
-const ALT_EXP = 5.25588;      // g*M/(R*L)
-const ALTITUDE_MIN_M = -450;  // ~Totes Meer
-const ALTITUDE_MAX_M = 9000;  // knapp ueber Everest, innerhalb Gueltigkeitsbereich der Formel
+const P_STD = 101325;      // Standardatmosphärendruck, Pa (ICAO/US Standard Atmosphere 1976) - Default/Reset-Wert
 const PRESSURE_MIN_PA = 1000; // Plausibilitaetsgrenze, weit unter jedem realistischen Wert
+const PRESSURE_DECIMALS = 2;  // Anzeigegenauigkeit fuer das Druckfeld
 
 const VAR_ORDER = ["T", "RH", "Td", "e", "AH", "Tw"];
 const VAR_PRIORITY = ["T", "RH", "Td", "e", "AH", "Tw"]; // Fallback-Prioritaet, siehe Spec 4.6
@@ -320,15 +301,6 @@ function bisect(f, lo, hi, iterations) {
     if (hi - lo < 1e-7) return (lo + hi) / 2;
   }
   return (lo + hi) / 2;
-}
-
-// Standarddruck aus Hoehe ueber Meer (ICAO / US Standard Atmosphere 1976,
-// Troposphaerenformel, gueltig bis ca. 11 km):
-//   p(h) = P_STD * (1 - L*h/T0)^(g*M/(R*L))
-// Dies ist der genormte Standarddruck fuer diese Hoehe, NICHT der tatsaechliche
-// (wetterabhaengige) Luftdruck vor Ort - siehe UI-Hinweistext.
-function standardPressureFromAltitude(h_m) {
-  return P_STD * Math.pow(1 - ALT_LAPSE * h_m / ALT_T0, ALT_EXP);
 }
 
 // Psychrometrische Gleichung (Sprung-Formel, belueftetes Psychrometer):
@@ -403,10 +375,6 @@ function validatePressure(p_Pa) {
   if (!isFinite(p_Pa) || p_Pa < PRESSURE_MIN_PA) return "pressureOutOfRange";
   return null;
 }
-function validateAltitude(h_m) {
-  if (!isFinite(h_m) || h_m < ALTITUDE_MIN_M || h_m > ALTITUDE_MAX_M) return "altitudeOutOfRange";
-  return null;
-}
 
 /* =========================================================================
    3. UNIT CONVERSION (datengetrieben)
@@ -479,15 +447,9 @@ const I18N = {
     errNegativePressure: "Ergebnis ergäbe einen negativen Dampfdruck.",
     errEmpty: "Bitte einen Wert eingeben.", errNaN: "Bitte eine gültige Zahl eingeben.",
     pressureTitle: "Atmosphärischer Druck",
-    pressureModeDefault: "Standard", pressureModeManual: "Manuell", pressureModeAltitude: "Aus Höhe",
-    pressureDefaultDesc: "Standardatmosphärendruck: {value}.",
     pressureManualLabel: "Luftdruck",
-    pressureAltitudeLabel: "Höhe über Meer",
-    pressureAltitudeNote: "Aus der Höhe abgeleiteter Standarddruck. Der tatsächliche Luftdruck kann wetterbedingt abweichen.",
-    pressureAltitudeResult: "Standarddruck: {value}",
     pressureComputedNote: "Wet Bulb berechnet bei {value}.",
     errPressureOutOfRange: "Bitte einen positiven, plausiblen Luftdruck eingeben.",
-    errAltitudeOutOfRange: "Höhe ausserhalb des unterstützten Bereichs ({min} bis {max} m).",
     physExplain_T: "Die Lufttemperatur, gemessen an der aktuellen Messstelle.",
     physExplain_RH: "Anteil des tatsächlichen Dampfdrucks am Sättigungsdampfdruck bei dieser Temperatur.",
     physExplain_Td: "Die Temperatur, auf die die Luft abgekühlt werden muss, damit sie wasserdampfgesättigt ist (RH=100%).",
@@ -528,15 +490,9 @@ const I18N = {
     errNegativePressure: "Result would imply a negative vapor pressure.",
     errEmpty: "Please enter a value.", errNaN: "Please enter a valid number.",
     pressureTitle: "Atmospheric Pressure",
-    pressureModeDefault: "Default", pressureModeManual: "Manual", pressureModeAltitude: "From altitude",
-    pressureDefaultDesc: "Standard atmospheric pressure: {value}.",
     pressureManualLabel: "Air pressure",
-    pressureAltitudeLabel: "Altitude above sea level",
-    pressureAltitudeNote: "Standard pressure derived from altitude. Actual air pressure may differ due to weather.",
-    pressureAltitudeResult: "Standard pressure: {value}",
     pressureComputedNote: "Wet bulb computed at {value}.",
     errPressureOutOfRange: "Please enter a positive, plausible air pressure.",
-    errAltitudeOutOfRange: "Altitude outside the supported range ({min} to {max} m).",
     physExplain_T: "The air temperature at the current location.",
     physExplain_RH: "Ratio of actual to saturation vapor pressure at this temperature.",
     physExplain_Td: "The temperature air must be cooled to in order to become saturated (RH=100%).",
@@ -577,15 +533,9 @@ const I18N = {
     errNegativePressure: "Le résultat impliquerait une pression de vapeur négative.",
     errEmpty: "Veuillez entrer une valeur.", errNaN: "Veuillez entrer un nombre valide.",
     pressureTitle: "Pression atmosphérique",
-    pressureModeDefault: "Standard", pressureModeManual: "Manuelle", pressureModeAltitude: "Depuis l'altitude",
-    pressureDefaultDesc: "Pression atmosphérique standard : {value}.",
     pressureManualLabel: "Pression atmosphérique",
-    pressureAltitudeLabel: "Altitude au-dessus du niveau de la mer",
-    pressureAltitudeNote: "Pression standard dérivée de l'altitude. La pression réelle peut différer selon la météo.",
-    pressureAltitudeResult: "Pression standard : {value}",
     pressureComputedNote: "Thermomètre humide calculé à {value}.",
     errPressureOutOfRange: "Veuillez entrer une pression atmosphérique positive et plausible.",
-    errAltitudeOutOfRange: "Altitude hors de la plage prise en charge ({min} à {max} m).",
     physExplain_T: "La température de l'air à l'endroit actuel.",
     physExplain_RH: "Rapport entre la pression de vapeur réelle et la pression de vapeur saturante à cette température.",
     physExplain_Td: "La température à laquelle l'air doit être refroidi pour devenir saturé (HR=100%).",
@@ -626,15 +576,9 @@ const I18N = {
     errNegativePressure: "Il risultato implicherebbe una pressione di vapore negativa.",
     errEmpty: "Inserisci un valore.", errNaN: "Inserisci un numero valido.",
     pressureTitle: "Pressione atmosferica",
-    pressureModeDefault: "Standard", pressureModeManual: "Manuale", pressureModeAltitude: "Da altitudine",
-    pressureDefaultDesc: "Pressione atmosferica standard: {value}.",
     pressureManualLabel: "Pressione atmosferica",
-    pressureAltitudeLabel: "Altitudine sul livello del mare",
-    pressureAltitudeNote: "Pressione standard derivata dall'altitudine. La pressione reale può differire per motivi meteorologici.",
-    pressureAltitudeResult: "Pressione standard: {value}",
     pressureComputedNote: "Bulbo umido calcolato a {value}.",
     errPressureOutOfRange: "Inserisci una pressione atmosferica positiva e plausibile.",
-    errAltitudeOutOfRange: "Altitudine fuori dall'intervallo supportato ({min}\u2013{max} m).",
     physExplain_T: "La temperatura dell'aria nel punto attuale.",
     physExplain_RH: "Rapporto tra la pressione di vapore effettiva e quella di saturazione a questa temperatura.",
     physExplain_Td: "La temperatura a cui l'aria deve essere raffreddata per saturarsi (UR=100%).",
@@ -706,22 +650,15 @@ const state = {
   unitPreset: "metric",
   theme: "auto",
   surfaceT_K: null,
-  // Atmosphaerischer Druck: separater Umgebungsparameter, KEINE siebte
-  // unabhaengige Feuchtevariable - siehe solveWetBulb()/eFromT() oben.
-  pressureMode: "default",       // "default" | "manual" | "altitude"
-  manualPressure_Pa: P_STD,      // zuletzt eingegebener manueller Druck
-  altitude_m: 0,                 // zuletzt eingegebene Hoehe
+  // Atmosphaerischer Druck: separater Umgebungsparameter, direkt eingegeben,
+  // KEINE siebte unabhaengige Feuchtevariable - siehe solveWetBulb()/eFromT() oben.
+  pressure_Pa: P_STD,
   pressureErrorKey: null
 };
 
-// Liefert den aktuell effektiven atmosphaerischen Druck in Pa, unabhaengig
-// vom gewaehlten Modus - einzige Stelle, die den Modus in einen Zahlenwert uebersetzt.
+// Liefert den aktuell effektiven atmosphaerischen Druck in Pa.
 function currentPressurePa() {
-  switch (state.pressureMode) {
-    case "manual": return state.manualPressure_Pa;
-    case "altitude": return standardPressureFromAltitude(state.altitude_m);
-    default: return P_STD;
-  }
+  return state.pressure_Pa;
 }
 
 state.derived = deriveAll(state.T_K, state.e_Pa, currentPressurePa());
@@ -801,15 +738,21 @@ function resetAll() {
   state.lastInputVar = "RH";
   state.T_K = DEFAULTS.T_K;
   state.e_Pa = DEFAULTS.RH * esPa(DEFAULTS.T_K);
-  state.pressureMode = "default";
-  state.manualPressure_Pa = P_STD;
-  state.altitude_m = 0;
+  state.pressure_Pa = P_STD;
   state.pressureErrorKey = null;
   state.derived = deriveAll(state.T_K, state.e_Pa, currentPressurePa());
   state.errorKey = null;
   state.surfaceT_K = null;
   persist();
   render();
+}
+
+// Nur den Druck auf den Standardwert zuruecksetzen (eigener Reset-Button im
+// Druck-Panel) - T, e und alles Uebrige bleiben unangetastet.
+function resetPressure() {
+  state.pressure_Pa = P_STD;
+  state.pressureErrorKey = null;
+  onPressureChanged();
 }
 
 // Druckmodus/-wert wurde geaendert: T und e (die einzige Wahrheit ueber den
@@ -956,8 +899,7 @@ function renderLabelsAndStatic() {
   document.getElementById("surfaceLabel").textContent = t("surfaceLabel");
   document.getElementById("pressureTitle").textContent = t("pressureTitle");
   document.getElementById("pressureManualLabel").textContent = t("pressureManualLabel");
-  document.getElementById("pressureAltitudeLabel").textContent = t("pressureAltitudeLabel");
-  document.getElementById("pressureAltitudeNote").textContent = t("pressureAltitudeNote");
+  document.getElementById("pressureResetBtn").title = t("reset");
   document.getElementById("exploreTitle").textContent = t("exploreTitle");
   document.getElementById("chartTitle").textContent = t("chartTitle");
   document.getElementById("shareLabel").textContent = t("share");
@@ -975,7 +917,7 @@ function renderLabelsAndStatic() {
   buildExploreOptions();
   buildLangSelect();
   buildUnitPresetSelect();
-  buildPressureModeSelect();
+  buildUnitSelect(pressureUnit, "pressure", state.units.pressure);
   if (fieldRefs.T) buildUnitSelect(fieldRefs.T.unitSelect, "temperature", state.units.temperature);
   if (fieldRefs.Td) buildUnitSelect(fieldRefs.Td.unitSelect, "temperature", state.units.temperature);
   if (fieldRefs.Tw) buildUnitSelect(fieldRefs.Tw.unitSelect, "temperature", state.units.temperature);
@@ -1094,98 +1036,48 @@ function syncTemperatureUnitDisplays() {
 
 /* Atmosphaerischer Druck (Umgebungsparameter, siehe Abschnitt "Atmospheric
    pressure" in MATH.md). Aendert NIE T/e, nur die druckabhaengige Ableitung
-   (aktuell: Wet Bulb) - siehe onPressureChanged(). */
-const pressureModeSelect = document.getElementById("pressureModeSelect");
-const pressureManualField = document.getElementById("pressureManualField");
-const pressureAltitudeField = document.getElementById("pressureAltitudeField");
-const pressureManualInput = document.getElementById("pressureManualInput");
-const pressureManualUnit = document.getElementById("pressureManualUnit");
-const pressureAltitudeInput = document.getElementById("pressureAltitudeInput");
+   (aktuell: Wet Bulb) - siehe onPressureChanged(). Direkt eingegebener Wert,
+   kein Modus, keine Synchronisation - single source of truth ist state.pressure_Pa. */
+const pressureInput = document.getElementById("pressureInput");
+const pressureUnit = document.getElementById("pressureUnit");
+const pressureResetBtn = document.getElementById("pressureResetBtn");
 
-function buildPressureModeSelect() {
-  const cur = state.pressureMode;
-  pressureModeSelect.innerHTML = "";
-  [["default", "pressureModeDefault"], ["manual", "pressureModeManual"], ["altitude", "pressureModeAltitude"]]
-    .forEach(([val, key]) => {
-      const opt = document.createElement("option");
-      opt.value = val; opt.textContent = t(key);
-      if (val === cur) opt.selected = true;
-      pressureModeSelect.appendChild(opt);
-    });
-  buildUnitSelect(pressureManualUnit, "pressure", state.units.pressure);
-}
-
-pressureModeSelect.addEventListener("change", () => {
-  state.pressureMode = pressureModeSelect.value;
-  onPressureChanged();
-});
-pressureManualInput.addEventListener("change", () => {
-  const raw = pressureManualInput.value.trim();
+pressureInput.addEventListener("change", () => {
+  const raw = pressureInput.value.trim();
   const n = parseLocaleNumber(raw);
   if (!isFinite(n)) { document.getElementById("pressureError").textContent = t("errNaN"); return; }
   const p_Pa = UNITS.pressure[state.units.pressure].toBase(n);
   const err = validatePressure(p_Pa);
   if (err) { state.pressureErrorKey = err; renderPressurePanel(); return; }
   state.pressureErrorKey = null;
-  state.manualPressure_Pa = p_Pa;
+  state.pressure_Pa = p_Pa;
   onPressureChanged();
 });
-pressureManualUnit.addEventListener("change", () => {
-  state.units.pressure = pressureManualUnit.value;
+pressureUnit.addEventListener("change", () => {
+  state.units.pressure = pressureUnit.value;
   if (fieldRefs.e) fieldRefs.e.unitSelect.value = state.units.pressure;
   persist();
   render();
 });
-pressureAltitudeInput.addEventListener("change", () => {
-  const raw = pressureAltitudeInput.value.trim();
-  const n = parseLocaleNumber(raw);
-  if (!isFinite(n)) { document.getElementById("pressureError").textContent = t("errNaN"); return; }
-  const err = validateAltitude(n);
-  if (err) { state.pressureErrorKey = err; renderPressurePanel(); return; }
-  state.pressureErrorKey = null;
-  state.altitude_m = n;
-  onPressureChanged();
-});
+pressureResetBtn.addEventListener("click", resetPressure);
 
 function renderPressurePanel() {
-  if (pressureModeSelect.value !== state.pressureMode) pressureModeSelect.value = state.pressureMode;
-  pressureManualField.hidden = state.pressureMode !== "manual";
-  pressureAltitudeField.hidden = state.pressureMode !== "altitude";
-  document.getElementById("pressureAltitudeNote").hidden = state.pressureMode !== "altitude";
-  document.getElementById("pressureAltitudeResult").hidden = state.pressureMode !== "altitude";
-  document.getElementById("pressureDefaultNote").hidden = state.pressureMode !== "default";
-
   const pUnit = state.units.pressure;
-  const fmtP = (pa) => formatNumber(UNITS.pressure[pUnit].fromBase(pa), 1) + " " + UNITS.pressure[pUnit].symbol;
+  const fmtP = (pa) => formatNumber(UNITS.pressure[pUnit].fromBase(pa), PRESSURE_DECIMALS) + " " + UNITS.pressure[pUnit].symbol;
 
-  if (document.activeElement !== pressureManualUnit) pressureManualUnit.value = pUnit;
-  if (document.activeElement !== pressureManualInput) {
-    pressureManualInput.value = formatNumber(UNITS.pressure[pUnit].fromBase(state.manualPressure_Pa), 1);
+  if (document.activeElement !== pressureUnit) pressureUnit.value = pUnit;
+  if (document.activeElement !== pressureInput) {
+    pressureInput.value = formatNumber(UNITS.pressure[pUnit].fromBase(state.pressure_Pa), PRESSURE_DECIMALS);
   }
-  if (document.activeElement !== pressureAltitudeInput) {
-    pressureAltitudeInput.value = formatNumber(state.altitude_m, 0);
-  }
-
-  document.getElementById("pressureDefaultNote").textContent = t("pressureDefaultDesc", { value: fmtP(P_STD) });
-  document.getElementById("pressureAltitudeResult").textContent =
-    t("pressureAltitudeResult", { value: fmtP(standardPressureFromAltitude(state.altitude_m)) });
 
   const errEl = document.getElementById("pressureError");
-  if (state.pressureErrorKey === "pressureOutOfRange") {
-    errEl.textContent = t("errPressureOutOfRange");
-  } else if (state.pressureErrorKey === "altitudeOutOfRange") {
-    errEl.textContent = t("errAltitudeOutOfRange", { min: ALTITUDE_MIN_M, max: ALTITUDE_MAX_M });
-  } else {
-    errEl.textContent = "";
-  }
+  errEl.textContent = state.pressureErrorKey === "pressureOutOfRange" ? t("errPressureOutOfRange") : "";
 
   // Transparenz (Spec Abschnitt 12): nur anzeigen, wenn vom Default abweichend.
   const computedNoteEl = document.getElementById("pressureComputedNote");
-  if (state.pressureMode === "default") {
-    computedNoteEl.textContent = "";
-  } else {
-    computedNoteEl.textContent = t("pressureComputedNote", { value: fmtP(currentPressurePa()) });
-  }
+  computedNoteEl.textContent = Math.abs(state.pressure_Pa - P_STD) > 1e-6
+    ? t("pressureComputedNote", { value: fmtP(currentPressurePa()) })
+    : "";
 }
 
 /* Explorer (Section 14) */
@@ -1324,7 +1216,7 @@ function persist() {
       units: state.units, unitPreset: state.unitPreset, theme: state.theme,
       lockedVar: state.lockedVar, lastInputVar: state.lastInputVar,
       T_K: state.T_K, e_Pa: state.e_Pa,
-      pressureMode: state.pressureMode, manualPressure_Pa: state.manualPressure_Pa, altitude_m: state.altitude_m
+      pressure_Pa: state.pressure_Pa
     };
     localStorage.setItem("taupunkt-state", JSON.stringify(data));
   } catch (e) { /* still functional without persistence */ }
@@ -1341,9 +1233,7 @@ function loadPersisted() {
     if (data.theme) state.theme = data.theme;
     if (data.lockedVar) state.lockedVar = data.lockedVar;
     if (data.lastInputVar) state.lastInputVar = data.lastInputVar;
-    if (data.pressureMode === "manual" || data.pressureMode === "altitude") state.pressureMode = data.pressureMode;
-    if (isFinite(data.manualPressure_Pa) && !validatePressure(data.manualPressure_Pa)) state.manualPressure_Pa = data.manualPressure_Pa;
-    if (isFinite(data.altitude_m) && !validateAltitude(data.altitude_m)) state.altitude_m = data.altitude_m;
+    if (isFinite(data.pressure_Pa) && !validatePressure(data.pressure_Pa)) state.pressure_Pa = data.pressure_Pa;
     if (isFinite(data.T_K) && isFinite(data.e_Pa)) {
       state.T_K = data.T_K; state.e_Pa = data.e_Pa;
       const d = deriveAll(state.T_K, state.e_Pa, currentPressurePa());
