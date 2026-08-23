@@ -57,10 +57,10 @@ ground-truth temperature.
 This application was built largely with the help of Claude (Anthropic),
 based on a detailed technical specification. The core calculations
 (saturation vapor pressure, lock solver, wet-bulb solve) were tested in
-isolation; a full manual review — in particular of edge cases,
-accessibility, and translations — has not yet been carried out. Feedback and
-corrections are welcome.
+isolation, and a full-app review (state logic, persistence, accessibility,
+translations) has since been carried out. Feedback and corrections are
+welcome.
 
 ## License
 
-Not yet specified — to be added by the repository owner.
+MIT — see [`LICENSE`](LICENSE).
